@@ -1,0 +1,43 @@
+# Python virtual environments
+.venv/
+venv/
+env/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+cookies.txt
+*.pem
+*.key
+
+# Python cache and tooling
+__pycache__/
+*.py[cod]
+.mypy_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local databases and database backups
+*.sqlite3
+*.db
+*.dump
+*.backup
+*.bak
+*.sql
+backup*.json
+
+# User-uploaded media and collected static files
+/media/
+media/
+/staticfiles/
+
+# Logs and operating-system files
+*.log
+.DS_Store
+Thumbs.db
+
+# IDE settings
+.idea/
+.vscode/

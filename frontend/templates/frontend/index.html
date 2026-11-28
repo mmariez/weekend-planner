@@ -1,0 +1,564 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weekend Planner</title>
+    <link rel="icon" type="image/png" href="{% static 'frontend/images/vp-logo.png' %}">
+    <link rel="apple-touch-icon" href="{% static 'frontend/images/vp-logo.png' %}">
+    <link rel="stylesheet" href="{% static 'frontend/styles.css' %}?v=20261128-wp-redesign1">
+    <script src="{% static 'frontend/app.js' %}?v=20261128-wp-redesign1" defer></script>
+</head>
+<body data-shared-token="{{ shared_token|default:'' }}">
+
+<header class="header">
+    <div class="header-inner">
+        <a href="/" class="logo" aria-label="Weekend Planner — главная">
+            <img class="logo-icon" src="{% static 'frontend/images/vp-logo.png' %}" alt="">
+            <span class="logo-wordmark"><strong>Weekend Planner</strong><small>собирай впечатления</small></span>
+        </a>
+        <span class="header-label">Твои планы. Твои впечатления.</span>
+        <nav class="top-navigation" id="top-navigation" aria-label="Основная навигация" hidden>
+            <button class="nav-item active" type="button" data-section="saved">Лента</button>
+            <button class="nav-item" type="button" data-section="visited">Посещённое</button>
+            <button class="nav-item" type="button" data-section="calendar">Календарь</button>
+            <button class="nav-item" type="button" data-section="plans">Планы</button>
+            <button class="nav-item" type="button" data-section="inspiration">Идеи</button>
+            <button class="nav-item" type="button" data-section="archive">Архив</button>
+            <button class="icon-button notification-bell" type="button" data-section="notifications" aria-label="Уведомления" title="Уведомления">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
+                <span id="notification-count" class="notification-count" hidden></span>
+            </button>
+            <button class="icon-button header-logout" id="header-logout" type="button" aria-label="Выйти из аккаунта" title="Выйти из аккаунта">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg>
+            </button>
+        </nav>
+    </div>
+</header>
+
+
+
+<!-- ПОДРОБНАЯ КАРТОЧКА ОБЪЕКТА -->
+<div class="modal-overlay" id="object-modal" hidden>
+    <div class="modal-card detail-modal" role="dialog" aria-modal="true">
+        <button class="modal-close" id="close-object-modal"
+                type="button" aria-label="Закрыть">×</button>
+
+        <div id="modal-gallery"></div>
+
+        <div class="modal-content">
+            <span class="object-type" id="modal-type"></span>
+
+            <h2 id="modal-title"></h2>
+
+            <div id="modal-categories" class="tag-list"></div>
+
+            <p id="modal-description" class="modal-description"></p>
+
+            <div id="modal-details" class="modal-details"></div>
+            <div id="modal-likes" class="modal-likes" hidden></div>
+            <div id="modal-actions" class="modal-actions"></div>
+        </div>
+    </div>
+</div>
+
+<!-- ОЦЕНКА ПОСЕЩЕНИЯ -->
+<div class="modal-overlay" id="visit-rating-modal" hidden>
+    <div class="modal-card form-modal visit-rating-modal" role="dialog" aria-modal="true" aria-labelledby="visit-rating-title">
+        <button class="modal-close" id="close-visit-rating" type="button" aria-label="Закрыть">×</button>
+        <div class="modal-content">
+            <div class="eyebrow">ТВОИ ВПЕЧАТЛЕНИЯ</div>
+            <h2 id="visit-rating-title">Как тебе понравилось?</h2>
+            <p class="card-description" id="visit-rating-object-title"></p>
+            <div class="rating-stars" id="visit-rating-stars" role="group" aria-label="Оценка от 1 до 5">
+                <button type="button" data-rating="1" aria-label="1 звезда">★</button>
+                <button type="button" data-rating="2" aria-label="2 звезды">★</button>
+                <button type="button" data-rating="3" aria-label="3 звезды">★</button>
+                <button type="button" data-rating="4" aria-label="4 звезды">★</button>
+                <button type="button" data-rating="5" aria-label="5 звёзд">★</button>
+            </div>
+            <div id="visit-rating-label" class="rating-label">Выбери оценку</div>
+            <div class="form-group">
+                <label for="visited-date">Когда ты была?</label>
+                <input id="visited-date" type="date" required>
+            </div>
+            <div id="visit-rating-message" class="message"></div>
+            <button class="primary-button" id="save-visit-rating" type="button" disabled>Сохранить посещение</button>
+        </div>
+    </div>
+</div>
+
+<!-- ДОБАВЛЕНИЕ ПЛАНА ДНЯ -->
+<div class="modal-overlay" id="day-plan-modal" hidden>
+    <div class="modal-card form-modal" role="dialog" aria-modal="true" aria-labelledby="day-plan-modal-title">
+        <button class="modal-close" id="close-day-plan-modal" type="button" aria-label="Закрыть">×</button>
+        <div class="modal-content">
+            <div class="eyebrow">МОЙ МАРШРУТ</div>
+            <h2 id="day-plan-modal-title">Новый план дня</h2>
+            <form id="day-plan-form">
+                <div class="form-group">
+                    <label for="day-plan-title">Название *</label>
+                    <input id="day-plan-title" maxlength="200" placeholder="Например, Суббота в центре Москвы" required>
+                </div>
+                <div class="form-group">
+                    <label for="day-plan-date">Дата *</label>
+                    <input id="day-plan-date" type="date" required>
+                </div>
+                <div class="form-group">
+                    <label for="day-plan-description">Заметка</label>
+                    <textarea id="day-plan-description" rows="3" placeholder="Как хочется провести этот день?"></textarea>
+                </div>
+                <div id="day-plan-form-message" class="message"></div>
+                <button class="primary-button" id="save-day-plan" type="submit">Создать план</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ССЫЛКА НА ОБЩУЮ КОЛЛЕКЦИЮ -->
+<div class="modal-overlay" id="share-link-modal" hidden>
+    <div class="modal-card form-modal" role="dialog" aria-modal="true" aria-labelledby="share-link-title">
+        <button class="modal-close" id="close-share-link" type="button" aria-label="Закрыть">×</button>
+        <div class="modal-content">
+            <div class="eyebrow">ПОДЕЛИТЬСЯ</div>
+            <h2 id="share-link-title">Коллекция доступна по ссылке</h2>
+            <p class="card-description">Другие пользователи смогут посмотреть места и поставить лайки отдельным объектам.</p>
+            <div class="share-link-row">
+                <input id="share-link-input" type="url" readonly>
+                <button class="secondary-button" id="copy-share-link" type="button">Копировать</button>
+            </div>
+            <div id="share-link-message" class="message"></div>
+            <div class="share-modal-actions">
+                <button class="danger-button" id="disable-share-link" type="button">Закрыть доступ</button>
+                <button class="secondary-button" id="close-share-link-button" type="button">Готово</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Управление коллекциями для открытого объекта -->
+<div class="modal-overlay collection-picker-overlay" id="object-collections-modal" hidden>
+  <div class="modal-card form-modal collection-picker-modal" role="dialog" aria-modal="true" aria-labelledby="object-collections-title">
+    <button class="modal-close" id="close-object-collections" type="button" aria-label="Закрыть">×</button>
+    <div class="modal-content">
+      <div class="eyebrow">WEEKEND PLANNER</div>
+      <h2 id="object-collections-title">Коллекции объекта</h2>
+      <p class="card-description">Отметь коллекции, в которых должен находиться этот объект. В общем списке сохранённых он тоже останется.</p>
+      <div id="object-collections-list" class="collection-choice-list"></div>
+      <div id="object-collections-message" class="message"></div>
+      <div class="collection-picker-actions">
+        <button class="secondary-button" id="cancel-object-collections" type="button">Отмена</button>
+        <button class="primary-button" id="save-object-collections" type="button">Сохранить</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Массовое добавление сохранённых объектов в открытую коллекцию -->
+<div class="modal-overlay collection-picker-overlay" id="add-existing-objects-modal" hidden>
+  <div class="modal-card form-modal collection-picker-modal" role="dialog" aria-modal="true" aria-labelledby="add-existing-objects-title">
+    <button class="modal-close" id="close-add-existing-objects" type="button" aria-label="Закрыть">×</button>
+    <div class="modal-content">
+      <div class="eyebrow">YOUR COLLECTION</div>
+      <h2 id="add-existing-objects-title">Добавить сохранённые объекты</h2>
+      <p class="card-description">Выбери объекты из общего списка. Можно добавить несколько сразу.</p>
+      <div id="add-existing-objects-list" class="collection-choice-list"></div>
+      <div id="add-existing-objects-message" class="message"></div>
+      <div class="collection-picker-actions">
+        <button class="secondary-button" id="cancel-add-existing-objects" type="button">Отмена</button>
+        <button class="primary-button" id="confirm-add-existing-objects" type="button">Добавить выбранные</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ДОБАВЛЕНИЕ НОВОГО ОБЪЕКТА -->
+<div class="modal-overlay" id="add-object-modal" hidden>
+    <div class="modal-card form-modal" role="dialog" aria-modal="true">
+        <button class="modal-close" id="close-add-object"
+                type="button" aria-label="Закрыть">×</button>
+
+        <div class="modal-content">
+            <div class="eyebrow">YOUR COLLECTION</div>
+            <h2>Добавить объект</h2>
+            <p class="card-description">
+                Сохрани интересную находку, чтобы не потерять её.
+            </p>
+
+            <form id="object-form">
+
+                <div class="form-group">
+                    <label for="new-object-type">Тип объекта</label>
+                    <select id="new-object-type" name="object_type" required>
+                        <option value="place">Место</option>
+                        <option value="event">Событие</option>
+                        <option value="activity">Активность</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="new-object-title">Название *</label>
+                    <input id="new-object-title" name="title"
+                           type="text" maxlength="200"
+                           placeholder="Например, Музей космонавтики"
+                           required>
+                </div>
+
+                <div class="form-group">
+                    <label for="new-object-description">Описание</label>
+                    <textarea id="new-object-description"
+                              name="description"
+                              placeholder="Расскажи немного об этом месте..."
+                              rows="3"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="new-object-images">Фотографии</label>
+                    <input id="new-object-images" name="images"
+                           type="file" accept="image/*" multiple>
+                    <small>Можно выбрать несколько фотографий.</small>
+                </div>
+
+                <div class="form-group">
+                    <label for="new-object-source">Источник информации</label>
+                    <input id="new-object-source" name="source_url"
+                           type="url" placeholder="https://...">
+                </div>
+
+                <div class="form-group">
+                    <label for="new-object-address">Адрес</label>
+                    <input id="new-object-address" name="address"
+                           type="text" placeholder="Москва, ...">
+                </div>
+
+                <div class="form-group">
+                    <label for="new-object-cost">Стоимость</label>
+                    <input id="new-object-cost" name="cost"
+                           type="text" placeholder="Бесплатно / от 500 ₽">
+                </div>
+
+                <div class="form-group">
+                    <label for="new-object-duration">Продолжительность</label>
+                    <input id="new-object-duration" name="duration"
+                           type="text" placeholder="Примерно 2 часа">
+                </div>
+
+                <div class="form-group" id="planned-visit-date-group">
+                    <label for="new-object-planned-date">Когда планируешь посетить?</label>
+                    <input id="new-object-planned-date" name="planned_visit_date" type="date">
+                    <small>Эта дата появится в календаре и поможет не забыть о планах.</small>
+                </div>
+
+                <div id="event-date-fields" hidden>
+                    <div class="form-group">
+                        <label for="new-object-start">Дата начала</label>
+                        <input id="new-object-start" name="start_date"
+                               type="date">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="new-object-end">Дата окончания</label>
+                        <input id="new-object-end" name="end_date"
+                               type="date">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="new-object-comment">Комментарий</label>
+                    <textarea id="new-object-comment" name="comment"
+                              rows="2"
+                              placeholder="Твои личные заметки..."></textarea>
+                </div>
+
+                <button class="primary-button" type="submit"
+                        id="save-object-button">
+                    Сохранить объект
+                </button>
+
+                <div id="object-form-message" class="message"></div>
+
+            </form>
+        </div>
+    </div>
+</div>
+
+
+<!-- СОЗДАНИЕ КОЛЛЕКЦИИ -->
+<div class="modal-overlay" id="collection-modal" hidden>
+    <div class="modal-card form-modal" role="dialog" aria-modal="true">
+        <button class="modal-close" id="close-collection-modal"
+                type="button" aria-label="Закрыть">×</button>
+
+        <div class="modal-content">
+            <div class="eyebrow">YOUR COLLECTION</div>
+            <h2>Новая коллекция</h2>
+            <p class="card-description">Собери места, события и идеи в одном месте.</p>
+
+            <form id="collection-form">
+                <div class="form-group">
+                    <label for="collection-title">Название *</label>
+                    <input id="collection-title" name="title" type="text"
+                           maxlength="200" placeholder="Например, Идеи на выходные" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="collection-description">Описание</label>
+                    <textarea id="collection-description" name="description"
+                              rows="3" placeholder="Что будет в этой коллекции?"></textarea>
+                </div>
+
+                <button class="primary-button" type="submit" id="save-collection-button">
+                    Создать коллекцию
+                </button>
+                <div id="collection-form-message" class="message"></div>
+            </form>
+        </div>
+    </div>
+</div>
+
+
+<main class="page-container">
+
+    <!-- ПУБЛИЧНАЯ КОЛЛЕКЦИЯ ПО ССЫЛКЕ -->
+    <section id="shared-collection-section" class="shared-collection-page" hidden>
+        <div class="eyebrow">WEEKEND PLANNER · ПОДБОРКА</div>
+        <h1 id="shared-collection-title">Коллекция</h1>
+        <p id="shared-collection-description" class="card-description"></p>
+        <div class="shared-collection-meta">
+            <span id="shared-collection-owner"></span>
+            <span id="shared-collection-count"></span>
+        </div>
+        <div id="shared-auth-prompt" class="shared-auth-prompt" hidden>
+            <span>Войди или зарегистрируйся, чтобы ставить лайки местам.</span>
+            <button class="secondary-button" id="show-auth-for-like" type="button">Войти</button>
+        </div>
+        <div id="shared-collection-message" class="message"></div>
+        <div id="shared-objects-grid" class="objects-grid"></div>
+    </section>
+
+    <!-- ЭКРАН АВТОРИЗАЦИИ -->
+    <section id="auth-section" class="auth-layout">
+
+        <div class="intro">
+            <div class="eyebrow">YOUR PERSONAL PLANNER</div>
+            <h1>Сохраняй интересные места.</h1>
+            <p>
+                Сохраняй интересные места, события и идеи.
+                Собирай собственные коллекции и выбирай,
+                чем наполнить следующие выходные.
+            </p>
+
+            <div class="features">
+                <span>Места</span>
+                <span>События</span>
+                <span>Активности</span>
+            </div>
+        </div>
+
+        <div class="auth-card">
+            <div class="eyebrow">WELCOME</div>
+            <h2 id="form-title">С возвращением!</h2>
+            <p class="card-description" id="form-description">
+                Войди в свой аккаунт.
+            </p>
+
+            <form id="auth-form">
+
+                <div class="form-group" id="name-group" hidden>
+                    <label for="display-name">Имя или никнейм</label>
+                    <input id="display-name" type="text"
+                           placeholder="Как тебя называть?">
+                </div>
+
+                <div class="form-group">
+                    <label for="email">Email</label>
+                    <input id="email" type="email"
+                           placeholder="example@mail.com" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="password">Пароль</label>
+                    <input id="password" type="password"
+                           placeholder="Не менее 8 символов" required>
+                </div>
+
+                <button class="primary-button" type="submit"
+                        id="submit-button">
+                    Войти
+                </button>
+
+                <div id="auth-message" class="message"></div>
+            </form>
+
+            <div class="form-switch">
+                <span id="switch-text">Ещё нет аккаунта?</span>
+                <button type="button" id="switch-mode">
+                    Зарегистрироваться
+                </button>
+            </div>
+        </div>
+    </section>
+
+
+    <!-- ЛИЧНОЕ ПРОСТРАНСТВО -->
+    <section id="profile-section" class="dashboard" hidden>
+
+        <div class="dashboard-heading">
+            <div>
+                <div class="eyebrow">YOUR PERSONAL SPACE</div>
+                <h1>Мои места и события</h1>
+                <p>Привет, <span id="profile-name"></span>! Собирай места, события и маленькие поводы выбраться из дома.</p>
+                <span id="profile-email" class="profile-email"></span>
+            </div>
+
+            <button class="primary-button add-button" id="open-add-object">
+                + Добавить объект
+            </button>
+        </div>
+
+        <div class="app-layout">
+
+            <aside class="sidebar" aria-label="Мои коллекции">
+                <div class="collections-heading">
+                    <div>
+                        <div class="sidebar-title">МОИ КОЛЛЕКЦИИ</div>
+                        <p>Тематические подборки</p>
+                    </div>
+                    <button class="text-button" id="create-collection-button" type="button">+ Новая коллекция</button>
+                </div>
+                <div id="collection-list" class="collection-list">
+                    <p class="sidebar-empty">Загружаем коллекции...</p>
+                </div>
+            </aside>
+
+
+            <section class="workspace">
+
+                <div class="workspace-heading">
+                    <div>
+                        <h2 id="section-title">Все сохранённые</h2>
+                        <p id="section-description">
+                            Все идеи, к которым хочется вернуться.
+                        </p>
+                    </div>
+                    <div class="workspace-heading-actions">
+                        <span id="objects-count" class="objects-count">0 объектов</span>
+                        <button class="secondary-button add-existing-objects-button" id="add-existing-objects-button" type="button" hidden>
+                            + Добавить из сохранённых
+                        </button>
+                        <button class="secondary-button" id="share-collection-button" type="button" hidden>Поделиться коллекцией</button>
+                    </div>
+                </div>
+
+                <div class="search-box">
+                    <span>⌕</span>
+                    <input type="search" id="search-input"
+                           placeholder="Найти место, событие или активность...">
+                </div>
+
+                <div class="toolbar">
+
+                    <div class="type-filters">
+                        <button class="filter-button active" data-type="">
+                            Все
+                        </button>
+                        <button class="filter-button" data-type="place">
+                            Места
+                        </button>
+                        <button class="filter-button" data-type="event">
+                            События
+                        </button>
+                        <button class="filter-button" data-type="activity">
+                            Активности
+                        </button>
+                    </div>
+
+                    <select id="sort-select">
+                        <option value="newest">Сначала новые</option>
+                        <option value="oldest">Сначала старые</option>
+                        <option value="title">По названию</option>
+                    </select>
+
+                </div>
+
+                <section id="calendar-view" class="feature-view" hidden>
+                    <div class="calendar-toolbar">
+                        <button class="secondary-button" id="calendar-prev" type="button" aria-label="Предыдущий месяц">←</button>
+                        <h3 id="calendar-month-title"></h3>
+                        <button class="secondary-button" id="calendar-next" type="button" aria-label="Следующий месяц">→</button>
+                    </div>
+                    <div class="calendar-weekdays">
+                        <span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span>
+                    </div>
+                    <div id="calendar-grid" class="calendar-grid"></div>
+                    <div id="calendar-empty" class="empty-state" hidden>На этот месяц пока нет запланированных посещений.</div>
+                </section>
+
+                <section id="plans-view" class="feature-view" hidden>
+                    <div class="feature-heading">
+                        <div><h3>Собери свой идеальный день</h3><p>Добавляй места в маршрут и задавай удобное время.</p></div>
+                        <button class="primary-button" id="create-day-plan-button" type="button">+ Новый план</button>
+                    </div>
+                    <div id="plans-list" class="plans-list"></div>
+                    <div id="plan-detail" class="plan-detail" hidden></div>
+                </section>
+
+                <section id="inspiration-view" class="feature-view" hidden>
+                    <div class="inspiration-card">
+                        <div class="eyebrow">СЛУЧАЙНАЯ ИДЕЯ</div>
+                        <h3>Не знаешь, куда отправиться?</h3>
+                        <p>Выберем одну из сохранённых идей, которую ты ещё не посетила.</p>
+                        <div id="generated-idea" class="generated-idea">
+                            <span>Нажми на кнопку — и найдём тебе идею на выходные.</span>
+                        </div>
+                        <div class="inspiration-actions">
+                            <button class="primary-button" id="generate-idea-button" type="button">Удиви меня <span aria-hidden="true">↗</span></button>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="notifications-view" class="feature-view" hidden>
+                    <div class="feature-heading">
+                        <div><h3>Напоминания</h3><p>События, запланированные посещения и идеи, о которых стоит вспомнить.</p></div>
+                        <button class="secondary-button" id="read-all-notifications" type="button">Отметить всё прочитанным</button>
+                    </div>
+                    <div id="notifications-list" class="notifications-list"></div>
+                </section>
+
+                <div id="objects-grid" class="objects-grid"></div>
+
+                <div id="empty-state" class="empty-state" hidden>
+                    <div class="empty-icon">♡</div>
+                    <h3>Пока здесь пусто</h3>
+                    <p>Добавь интересное место, событие или активность.</p>
+                </div>
+
+                <section id="home-inspiration" class="home-inspiration" aria-label="Генератор идей на выходные">
+                    <div class="home-inspiration-copy">
+                        <div class="eyebrow">КОГДА НЕ ЗНАЕШЬ, ЧЕГО ХОЧЕТСЯ</div>
+                        <h3>А давай куда-нибудь выберемся?</h3>
+                        <p>Пусть Weekend Planner выберет одну идею из твоей коллекции.</p>
+                        <button class="primary-button inspiration-trigger" id="generate-home-idea-button" type="button">Удиви меня <span aria-hidden="true">↗</span></button>
+                    </div>
+                    <div class="home-inspiration-result generated-idea" id="generated-idea-home">
+                        <span>Нажми «Удиви меня» — и найдём идею для следующих выходных.</span>
+                    </div>
+                </section>
+
+
+            </section>
+
+        </div>
+
+    </section>
+
+</main>
+
+<footer class="footer">
+    Weekend Planner · Твоя коллекция впечатлений
+</footer>
+
+</body>
+</html>
