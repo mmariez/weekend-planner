@@ -25,7 +25,21 @@ HTTP response ← View ← Serializer ← Django ORM ← DB
 | `/api/auth/` | `accounts.urls` |
 | `/api-auth/` | `rest_framework.urls` |
 
-## 3. Изученные endpoint приложения `catalog`
+## 3. Endpoint приложения `accounts`
+
+Маршруты авторизации подключены по префиксу `/api/auth/`.
+
+| Endpoint | Метод | Назначение |
+|---|---|---|
+| `/api/auth/csrf/` | GET | Получение CSRF-токена |
+| `/api/auth/register/` | POST | Регистрация пользователя и автоматический вход |
+| `/api/auth/login/` | POST | Вход по email и паролю |
+| `/api/auth/me/` | GET | Получение текущего пользователя |
+| `/api/auth/logout/` | POST | Завершение текущей сессии |
+
+Регистрация и вход используют JSON. Для POST-запросов Frontend получает CSRF-токен и передаёт его в заголовке `X-CSRFToken`. Сессионная cookie передаётся браузером в same-origin запросах. Подробный жизненный цикл авторизации описан в [`authentication.md`](authentication.md).
+
+## 4. Изученные endpoint приложения `catalog`
 
 | Endpoint | Метод | Представление | Назначение |
 |---|---|---|---|
@@ -41,7 +55,7 @@ HTTP response ← View ← Serializer ← Django ORM ← DB
 
 `{pk}` — целочисленный идентификатор объекта, передаваемый в представление.
 
-## 4. Список и фильтрация объектов
+## 5. Список и фильтрация объектов
 
 `ObjectListCreateAPIView` использует `ListCreateAPIView` и требует авторизованного пользователя (`IsAuthenticated`). Для GET-запроса поддерживаются параметры:
 
@@ -57,15 +71,15 @@ HTTP response ← View ← Serializer ← Django ORM ← DB
 
 Выборка ограничивается объектами текущего пользователя. При создании владелец назначается сервером из `request.user`, а не берётся из данных клиента.
 
-## 5. Просмотр и изменение объекта
+## 6. Просмотр и изменение объекта
 
 `ObjectDetailAPIView` использует `RetrieveUpdateDestroyAPIView` и ограничивает queryset объектами текущего пользователя. Поэтому обращение к чужому объекту по `pk` не возвращает его содержимое через этот endpoint.
 
-## 6. Архивация
+## 7. Архивация
 
 `ObjectArchiveAPIView` обрабатывает POST-запрос. Перед обновлением `archived_at` проверяются владелец, отсутствие уже установленной даты архивации и статус `want_to_visit`. Архивация не удаляет саму запись.
 
-## 7. Serializer для `SavedObject`
+## 8. Serializer для `SavedObject`
 
 `SavedObjectSerializer` — `ModelSerializer`, который:
 
@@ -77,7 +91,7 @@ HTTP response ← View ← Serializer ← Django ORM ← DB
 
 При создании Backend сохраняет `SavedObject`, затем создаёт отдельные `ObjectPhoto` для переданных изображений. При обновлении переданные изображения добавляются к существующим; показанный код не удаляет старые фотографии.
 
-## 8. Доступ и ошибки
+## 9. Доступ и ошибки
 
 Для рассмотренных представлений используется `IsAuthenticated`. Дополнительно выборки ограничиваются `owner=request.user`, чтобы пользователь не мог просматривать или изменять чужие объекты.
 
@@ -90,7 +104,7 @@ HTTP response ← View ← Serializer ← Django ORM ← DB
 
 Точные тела ответов и статус для неаутентифицированного запроса нужно подтвердить тестом или настройками DRF.
 
-## 9. Что дополнить
+## 10. Что дополнить
 
 - Просмотреть реализацию `ObjectRestoreAPIView` и `CalendarAPIView`.
 - Составить endpoint-карту `accounts`, `albums`, `planning` и `notifications`.

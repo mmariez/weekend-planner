@@ -85,6 +85,7 @@ weekend-planner/
 - [Архитектура](docs/architecture.md) — текущая структура и вопросы по архитектурным решениям.
 - [Модель данных](docs/data-model.md) — основные сущности, связи и правила целостности.
 - [Backend и API](docs/backend-api.md) — изученные маршруты и обработка запросов.
+- [Аутентификация](docs/authentication.md) — регистрация, вход, сессии и восстановление пользователя.
 
 Документы описывают только проверенные части реализации. Непроверенные разделы отмечены внутри документов и будут дополняться по мере изучения кода.
 
@@ -99,7 +100,7 @@ weekend-planner/
 ### 1. Клонировать репозиторий
 
 ```bash
-git clone https://github.com/<your-username>/weekend-planner.git
+git clone https://github.com/mmariez/weekend-planner.git
 cd weekend-planner
 ```
 
